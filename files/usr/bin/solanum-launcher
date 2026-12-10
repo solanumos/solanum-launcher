@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu" >&2
+  echo "usage: solanum-launcher apps|menu|system|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -48,11 +48,22 @@ menu() {
   fi
 }
 
+confirm() {
+  [[ $# -ge 2 ]] || usage
+  [[ "$(printf '%s\nGo back\n' "$1" | /usr/lib/solanum/pick "${1,,}?" --lines 2)" == "$1" ]] || exit 0
+  exec "${@:2}"
+}
+
 case "${1:-}" in
   apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
   menu)
     all="$(rows)"
     menu
     ;;
+  system)
+    all="$(rows)"
+    group System
+    ;;
+  confirm) confirm "${@:2}" ;;
   *) usage ;;
 esac

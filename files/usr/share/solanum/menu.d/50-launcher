@@ -1,1 +1,6 @@
 	Apps	solanum-launcher apps
+System	Suspend	systemctl suspend
+System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer can't hibernate yet."
+System	Log out	solanum-launcher confirm "Log out" swaymsg exit
+System	Restart	solanum-launcher confirm Restart systemctl reboot
+System	Shut down	solanum-launcher confirm "Shut down" systemctl poweroff
