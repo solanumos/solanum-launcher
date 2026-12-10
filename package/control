@@ -1,0 +1,12 @@
+Package: solanum-launcher
+Architecture: all
+Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
+Depends: solanum-desktop, fuzzel, qalc, fd-find, wl-clipboard
+Section: x11
+Priority: optional
+Homepage: https://github.com/solanumos/solanum-launcher
+Description: The launcher and menus of Solanum
+ Apps with Super+Space, the menu with Super+Alt+Space, and the system menu
+ with Super+Escape or the power button, all in fuzzel. The menu also works
+ out sums with qalc, finds files with fd, copies symbols and searches the
+ web, and each Solanum package adds its own rows.
