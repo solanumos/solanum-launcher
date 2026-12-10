@@ -2,11 +2,57 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps" >&2
+  echo "usage: solanum-launcher apps|menu" >&2
   exit 1
+}
+
+rows() {
+  local file line group label command condition
+  for file in /usr/share/solanum/menu.d/* "$HOME/.config/solanum/launcher/menu"; do
+    [[ -f $file ]] || continue
+    while IFS= read -r line; do
+      [[ $line == *$'\t'*$'\t'* ]] || continue
+      group="${line%%$'\t'*}"
+      line="${line#*$'\t'}"
+      label="${line%%$'\t'*}"
+      line="${line#*$'\t'}"
+      command="${line%%$'\t'*}"
+      condition=""
+      [[ $line != *$'\t'* ]] || condition="${line#*$'\t'}"
+      command -v "${command%% *}" >/dev/null || continue
+      [[ -z $condition ]] || sh -c "$condition" >/dev/null 2>&1 || continue
+      printf '%s\t%s\t%s\n' "$group" "$label" "$command"
+    done <"$file"
+  done
+}
+
+run() {
+  local command
+  command="$(awk -F '\t' -v group="$1" -v label="$2" '$1 == group && $2 == label { print $3; exit }' <<<"$all")"
+  [[ -z $command ]] || exec sh -c "$command"
+}
+
+group() {
+  local picked
+  picked="$(awk -F '\t' -v group="$1" '$1 == group { print $2 }' <<<"$all" | /usr/lib/solanum/pick "${1,,}")" || exit 0
+  run "$1" "$picked"
+}
+
+menu() {
+  local picked
+  picked="$(awk -F '\t' '$1 == "" { print $2 } $1 != "" && !seen[$1]++ { groups = groups $1 " ›\n" } END { printf "%s", groups }' <<<"$all" | /usr/lib/solanum/pick menu)" || exit 0
+  if [[ $picked == *" ›" ]]; then
+    group "${picked% ›}"
+  else
+    run "" "$picked"
+  fi
 }
 
 case "${1:-}" in
   apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
+  menu)
+    all="$(rows)"
+    menu
+    ;;
   *) usage ;;
 esac
