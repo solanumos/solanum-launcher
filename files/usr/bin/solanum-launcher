@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|sums|files|windows|keys|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|sums|files|symbols|windows|keys|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -70,6 +70,12 @@ files() {
   exec xdg-open "$HOME/$picked"
 }
 
+symbols() {
+  local picked
+  picked="$(/usr/lib/solanum/pick symbols <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
+  wl-copy -- "${picked%% *}"
+}
+
 case "${1:-}" in
   apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
   menu)
@@ -82,6 +88,7 @@ case "${1:-}" in
     ;;
   sums) sums ;;
   files) files ;;
+  symbols) symbols ;;
   windows) exec solanum-overview ;;
   keys) exec solanum-keys ;;
   confirm) confirm "${@:2}" ;;
