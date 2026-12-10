@@ -2,6 +2,7 @@
 	Windows	solanum-overview
 	Keys	solanum-keys
 	Window layouts	solanum-snap menu
+	Clipboard	solanum-clipboard pick
 	Sums	solanum-launcher sums
 	Files	solanum-launcher files
 	Symbols	solanum-launcher symbols

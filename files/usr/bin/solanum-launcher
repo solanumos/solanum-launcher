@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|sums|files|symbols|web|windows|keys|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -100,6 +100,7 @@ case "${1:-}" in
   web) web ;;
   windows) exec solanum-overview ;;
   keys) exec solanum-keys ;;
+  clipboard) exec solanum-clipboard pick ;;
   confirm) confirm "${@:2}" ;;
   *) usage ;;
 esac
