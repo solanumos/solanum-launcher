@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|windows|keys|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|sums|windows|keys|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -54,6 +54,15 @@ confirm() {
   exec "${@:2}"
 }
 
+sums() {
+  local expression result
+  expression="$(/usr/lib/solanum/pick sum --lines 0 </dev/null)" || exit 0
+  [[ -n $expression ]] || exit 0
+  result="$(qalc -t "$expression" 2>&1 | tail -n 1)"
+  /usr/lib/solanum/pick sum --lines 1 <<<"$expression = $result" >/dev/null || exit 0
+  wl-copy -- "$result"
+}
+
 case "${1:-}" in
   apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
   menu)
@@ -64,6 +73,7 @@ case "${1:-}" in
     all="$(rows)"
     group System
     ;;
+  sums) sums ;;
   windows) exec solanum-overview ;;
   keys) exec solanum-keys ;;
   confirm) confirm "${@:2}" ;;
