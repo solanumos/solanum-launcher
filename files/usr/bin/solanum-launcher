@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|sums|windows|keys|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|sums|files|windows|keys|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -63,6 +63,13 @@ sums() {
   wl-copy -- "$result"
 }
 
+files() {
+  local found picked
+  found="$(fdfind --base-directory "$HOME" --type f --type d --max-results 50000)"
+  picked="$(/usr/lib/solanum/pick files <<<"$found")" || exit 0
+  exec xdg-open "$HOME/$picked"
+}
+
 case "${1:-}" in
   apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
   menu)
@@ -74,6 +81,7 @@ case "${1:-}" in
     group System
     ;;
   sums) sums ;;
+  files) files ;;
   windows) exec solanum-overview ;;
   keys) exec solanum-keys ;;
   confirm) confirm "${@:2}" ;;
