@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "usage: solanum-launcher apps" >&2
+  exit 1
+}
+
+case "${1:-}" in
+  apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
+  *) usage ;;
+esac
