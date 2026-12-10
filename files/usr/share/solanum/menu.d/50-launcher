@@ -1,4 +1,7 @@
 	Apps	solanum-launcher apps
+	Windows	solanum-overview
+	Keys	solanum-keys
+	Window layouts	solanum-snap menu
 System	Suspend	systemctl suspend
 System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer can't hibernate yet."
 System	Log out	solanum-launcher confirm "Log out" swaymsg exit
