@@ -50,7 +50,7 @@ menu() {
 
 confirm() {
   [[ $# -ge 2 ]] || usage
-  [[ "$(printf '%s\nGo back\n' "$1" | /usr/lib/solanum/pick "${1,,}?" --lines 2)" == "$1" ]] || exit 0
+  [[ "$(printf 'Go back\n%s\n' "$1" | /usr/lib/solanum/pick "${1,,}?" --lines 2)" == "$1" ]] || exit 0
   exec "${@:2}"
 }
 
