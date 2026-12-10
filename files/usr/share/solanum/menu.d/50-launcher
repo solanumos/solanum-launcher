@@ -5,6 +5,7 @@
 	Sums	solanum-launcher sums
 	Files	solanum-launcher files
 	Symbols	solanum-launcher symbols
+	Search the web	solanum-launcher web
 System	Suspend	systemctl suspend
 System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer can't hibernate yet."
 System	Log out	solanum-launcher confirm "Log out" swaymsg exit
