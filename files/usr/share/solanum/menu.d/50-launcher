@@ -1,6 +1,7 @@
 	Apps	solanum-launcher apps
 	Windows	solanum-overview
 	Keys	solanum-keys
+	Settings	solanum-launcher settings	command -v solanum-settings
 	Window layouts	solanum-snap menu
 	Clipboard	solanum-clipboard pick
 	Sums	solanum-launcher sums
