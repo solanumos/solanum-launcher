@@ -85,7 +85,7 @@ web() {
 }
 
 case "${1:-}" in
-  apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
+  apps) exec fuzzel --log-level=none --log-no-syslog --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
   menu)
     all="$(rows)"
     menu
