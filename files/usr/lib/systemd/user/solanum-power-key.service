@@ -1,0 +1,10 @@
+[Unit]
+Description=Power key held for the system menu
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/systemd-inhibit --what=handle-power-key --who=Solanum "--why=The power key opens the system menu" --mode=block sleep infinity
+
+[Install]
+WantedBy=solanum-session.target

@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "usage: solanum-launcher apps|menu|system|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
+  exit 1
+}
+
+rows() {
+  local file line group label command condition
+  for file in /usr/share/solanum/menu.d/* "$HOME/.config/solanum/launcher/menu"; do
+    [[ -f $file ]] || continue
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line == *$'\t'*$'\t'* ]] || continue
+      group="${line%%$'\t'*}"
+      line="${line#*$'\t'}"
+      label="${line%%$'\t'*}"
+      line="${line#*$'\t'}"
+      command="${line%%$'\t'*}"
+      condition=""
+      [[ $line != *$'\t'* ]] || condition="${line#*$'\t'}"
+      command -v "${command%% *}" >/dev/null || continue
+      [[ -z $condition ]] || sh -c "$condition" >/dev/null 2>&1 || continue
+      printf '%s\t%s\t%s\n' "$group" "$label" "$command"
+    done <"$file"
+  done
+}
+
+run() {
+  local command
+  command="$(group="$1" label="$2" awk -F '\t' '$1 == ENVIRON["group"] && $2 == ENVIRON["label"] { print $3; exit }' <<<"$all")"
+  [[ -z $command ]] || exec sh -c "$command"
+}
+
+group() {
+  local picked
+  picked="$(group="$1" awk -F '\t' '$1 == ENVIRON["group"] { print $2 }' <<<"$all" | /usr/lib/solanum/pick "${1,,}")" || exit 0
+  run "$1" "$picked"
+}
+
+menu() {
+  local picked
+  picked="$(awk -F '\t' '$1 == "" { print $2 } $1 != "" && !seen[$1]++ { groups = groups $1 " ›\n" } END { printf "%s", groups }' <<<"$all" | /usr/lib/solanum/pick menu)" || exit 0
+  if [[ $picked == *" ›" ]]; then
+    group "${picked% ›}"
+  else
+    run "" "$picked"
+  fi
+}
+
+confirm() {
+  [[ $# -ge 2 ]] || usage
+  [[ "$(printf 'Go back\n%s\n' "$1" | /usr/lib/solanum/pick "${1,,}?" --lines 2)" == "$1" ]] || exit 0
+  exec "${@:2}"
+}
+
+sums() {
+  local expression result
+  expression="$(/usr/lib/solanum/pick sum --lines 0 </dev/null)" || exit 0
+  [[ -n $expression ]] || exit 0
+  result="$(qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)"
+  /usr/lib/solanum/pick sum --lines 1 <<<"$expression = $result" >/dev/null || exit 0
+  wl-copy -- "$result"
+}
+
+files() {
+  local found picked
+  found="$(fdfind --base-directory "$HOME" --type f --type d --max-results 50000)"
+  picked="$(/usr/lib/solanum/pick files <<<"$found")" || exit 0
+  exec xdg-open "$HOME/$picked"
+}
+
+symbols() {
+  local picked
+  picked="$(/usr/lib/solanum/pick symbols <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
+  wl-copy -- "${picked%% *}"
+}
+
+web() {
+  local text address
+  text="$(/usr/lib/solanum/pick web --lines 0 </dev/null)" || exit 0
+  [[ -n $text ]] || exit 0
+  address="$(head -n 1 "$(/usr/lib/solanum/config launcher web)")"
+  exec xdg-open "${address//\%s/$(jq -rn --arg text "$text" '$text | @uri')}"
+}
+
+case "${1:-}" in
+  apps) exec fuzzel --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " ;;
+  menu)
+    all="$(rows)"
+    menu
+    ;;
+  system)
+    all="$(rows)"
+    group System
+    ;;
+  sums) sums ;;
+  files) files ;;
+  symbols) symbols ;;
+  web) web ;;
+  windows) exec solanum-overview ;;
+  keys) exec solanum-keys ;;
+  clipboard) exec solanum-clipboard pick ;;
+  confirm) confirm "${@:2}" ;;
+  *) usage ;;
+esac

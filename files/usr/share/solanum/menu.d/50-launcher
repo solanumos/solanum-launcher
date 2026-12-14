@@ -1,0 +1,19 @@
+	Apps	solanum-launcher apps
+	Windows	solanum-overview
+	Keys	solanum-keys
+	Window layouts	solanum-snap menu
+	Clipboard	solanum-clipboard pick
+	Sums	solanum-launcher sums
+	Files	solanum-launcher files
+	Symbols	solanum-launcher symbols
+	Search the web	solanum-launcher web
+System	Suspend	systemctl suspend
+System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer can't hibernate yet."
+System	Log out	solanum-launcher confirm "Log out" swaymsg exit
+System	Restart	solanum-launcher confirm Restart systemctl reboot
+System	Restart in an hour	/usr/sbin/shutdown -r +60 && notify-send "Restart later" "This computer restarts in an hour. Super+Escape and Don't restart take it back."
+System	Restart tonight at 22:00	/usr/sbin/shutdown -r 22:00 && notify-send "Restart later" "This computer restarts at 22:00. Super+Escape and Don't restart take it back."
+System	Restart at 03:00	/usr/sbin/shutdown -r 03:00 && notify-send "Restart later" "This computer restarts at 03:00. Super+Escape and Don't restart take it back."
+System	Don't restart	/usr/sbin/shutdown -c && notify-send "Restart later" "The restart is taken back."	test -e /run/systemd/shutdown/scheduled
+System	Restart into firmware setup	solanum-launcher confirm "Restart into firmware setup" systemctl reboot --firmware-setup	test -d /sys/firmware/efi
+System	Shut down	solanum-launcher confirm "Shut down" systemctl poweroff

@@ -1,0 +1,142 @@
+—  em dash
+–  en dash
+…  ellipsis
+·  middle dot
+•  bullet
+‘  left single quote
+’  right single quote, apostrophe
+“  left double quote
+”  right double quote
+„  low double quote
+«  left guillemet
+»  right guillemet
+‹  left single guillemet
+›  right single guillemet
+°  degree
+′  prime, minutes
+″  double prime, seconds
+§  section
+¶  paragraph
+†  dagger
+‡  double dagger
+©  copyright
+®  registered
+™  trade mark
+№  numero
+‰  per mille
+¡  inverted exclamation mark
+¿  inverted question mark
+×  times
+÷  divided by
+±  plus or minus
+≈  almost equal to
+≠  not equal to
+≤  less than or equal to
+≥  greater than or equal to
+≡  identical to
+∞  infinity
+√  square root
+∑  sum
+∏  product
+∫  integral
+∂  partial
+∆  increment
+∇  nabla
+∈  element of
+∉  not an element of
+∩  intersection
+∪  union
+⊂  subset of
+⊃  superset of
+∀  for all
+∃  there exists
+¬  not
+∧  and
+∨  or
+⊕  exclusive or
+∝  proportional to
+∠  angle
+⊥  perpendicular
+∥  parallel
+→  right arrow
+←  left arrow
+↑  up arrow
+↓  down arrow
+↔  left and right arrow
+↕  up and down arrow
+⇒  implies
+⇐  is implied by
+⇔  if and only if
+↵  return
+⏎  enter
+⇧  shift
+⌃  control
+⌥  option
+⌘  command
+⎋  escape
+⌫  backspace
+⌦  delete
+€  euro
+£  pound
+¥  yen
+₹  rupee
+₽  rouble
+₩  won
+₺  lira
+₪  shekel
+¢  cent
+₿  bitcoin
+α  alpha
+β  beta
+γ  gamma
+δ  delta
+ε  epsilon
+θ  theta
+λ  lambda
+μ  mu, micro
+π  pi
+σ  sigma
+τ  tau
+φ  phi
+ω  omega
+Δ  capital delta
+Σ  capital sigma
+Ω  capital omega, ohm
+½  one half
+⅓  one third
+⅔  two thirds
+¼  one quarter
+¾  three quarters
+⁰  superscript zero
+¹  superscript one
+²  squared
+³  cubed
+ⁿ  superscript n
+₀  subscript zero
+₁  subscript one
+₂  subscript two
+■  PASS mark, solid square
+▨  FAIL mark, hatched square
+▧  WARN mark, checker square
+▩  RUNNING mark, dense square
+□  NOT RUN mark, outline square
+✓  check mark
+✗  cross mark
+★  star
+☆  outline star
+♥  heart
+♪  note
+⚠  warning sign
+─  box line across
+│  box line down
+┌  box corner, top left
+┐  box corner, top right
+└  box corner, bottom left
+┘  box corner, bottom right
+├  box tee, left
+┤  box tee, right
+┼  box cross
+█  full block
+▓  dark shade
+▒  medium shade
+░  light shade
