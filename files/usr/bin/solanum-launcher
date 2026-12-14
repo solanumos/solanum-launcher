@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
   exit 1
 }
 
@@ -94,6 +94,7 @@ case "${1:-}" in
     all="$(rows)"
     group System
     ;;
+  settings) exec solanum-settings pick ;;
   sums) sums ;;
   files) files ;;
   symbols) symbols ;;

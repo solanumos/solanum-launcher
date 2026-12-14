@@ -2,6 +2,7 @@ Package: solanum-launcher
 Architecture: all
 Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
 Depends: solanum-desktop, fuzzel, qalc, fd-find, wl-clipboard
+Recommends: solanum-settings
 Section: x11
 Priority: optional
 Homepage: https://github.com/solanumos/solanum-launcher
