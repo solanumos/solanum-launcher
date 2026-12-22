@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-holds='for condition; do
-  if [ -z "$condition" ] || (eval "$condition") >/dev/null 2>&1; then echo yes; else echo no; fi
+holds='jobs=
+for condition; do
+  if [ -z "$condition" ]; then
+    jobs="$jobs -"
+  else
+    (eval "$condition") >/dev/null 2>&1 &
+    jobs="$jobs $!"
+  fi
+done
+for job in $jobs; do
+  if [ "$job" = - ] || wait "$job"; then echo yes; else echo no; fi
 done'
 
 usage() {
