@@ -32,6 +32,7 @@ rows() {
       command="${line%%$'\t'*}"
       condition=""
       [[ $line != *$'\t'* ]] || condition="${line#*$'\t'}"
+      [[ -z ${1:-} || $group == "$1" ]] || continue
       command -v "${command%% *}" >/dev/null || continue
       kept+=("$group"$'\t'"$label"$'\t'"$command")
       conditions+=("$condition")
@@ -108,7 +109,7 @@ case "${1:-}" in
     menu
     ;;
   system)
-    all="$(rows)"
+    all="$(rows System)"
     group System
     ;;
   settings) exec solanum-settings pick ;;
