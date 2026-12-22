@@ -66,13 +66,17 @@ group() {
 }
 
 menu() {
-  local picked
-  picked="$(awk -F '\t' '$1 == "" { print $2 } $1 != "" && !seen[$1]++ { groups = groups $1 " ›\n" } END { printf "%s", groups }' <<<"$all" | /usr/lib/solanum/pick menu)" || exit 0
-  if [[ $picked == *" ›" ]]; then
-    group "${picked% ›}"
-  else
-    run "" "$picked"
-  fi
+  local shown picked
+  shown="$(awk -F '\t' '$1 == "" { print $2 } $1 != "" && !seen[$1]++ { groups = groups $1 " ›\n" } END { printf "%s", groups }' <<<"$all")"
+  picked="$({
+    printf '%s\n' "$shown"
+    awk -F '\t' '$1 != "" { print $1 " › " $2 }' <<<"$all"
+  } | /usr/lib/solanum/pick menu --lines "$(wc -l <<<"$shown")")" || exit 0
+  case "$picked" in
+    *" ›") group "${picked% ›}" ;;
+    *" › "*) run "${picked%% › *}" "${picked#* › }" ;;
+    *) run "" "$picked" ;;
+  esac
 }
 
 confirm() {
