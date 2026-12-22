@@ -82,9 +82,8 @@ sums() {
 }
 
 files() {
-  local found picked
-  found="$(fdfind --base-directory "$HOME" --type f --type d --max-results 50000)"
-  picked="$(/usr/lib/solanum/pick files <<<"$found")" || exit 0
+  local picked
+  picked="$(/usr/lib/solanum/pick files < <(fdfind --base-directory "$HOME" --type f --type d --max-results 50000))" || exit 0
   exec xdg-open "$HOME/$picked"
 }
 
