@@ -21,7 +21,7 @@ usage() {
 
 apps() {
   local picker
-  picker=(fuzzel --log-level=none --log-no-syslog --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> ")
+  picker=(fuzzel --log-level=none --log-no-syslog --config "$(/usr/lib/solanum/config desktop fuzzel.ini)" --prompt "apps> " --width 48)
   if [[ -x /usr/lib/solanum/until-locked ]]; then
     picker=(/usr/lib/solanum/until-locked "${picker[@]}")
   fi
@@ -90,19 +90,19 @@ sums() {
   expression="$(/usr/lib/solanum/pick sums --lines 0 </dev/null)" || exit 0
   [[ -n $expression ]] || exit 0
   result="$(qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)"
-  /usr/lib/solanum/pick sums --lines 1 <<<"$expression = $result" >/dev/null || exit 0
+  /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression = $result" >/dev/null || exit 0
   wl-copy -- "$result"
 }
 
 files() {
   local picked
-  picked="$(/usr/lib/solanum/pick files < <(fdfind --base-directory "$HOME" --type f --type d --max-results 50000))" || exit 0
+  picked="$(/usr/lib/solanum/pick files --width 62 < <(fdfind --base-directory "$HOME" --type f --type d --max-results 50000))" || exit 0
   exec xdg-open "$HOME/$picked"
 }
 
 symbols() {
   local picked
-  picked="$(/usr/lib/solanum/pick symbols <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
+  picked="$(/usr/lib/solanum/pick symbols --width 40 <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
   wl-copy -- "${picked%% *}"
 }
 
