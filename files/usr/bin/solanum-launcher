@@ -66,12 +66,16 @@ group() {
 }
 
 menu() {
-  local shown picked
+  local shown lines high fit picked
   shown="$(awk -F '\t' '$1 == "" { print $2 } $1 != "" && !seen[$1]++ { groups = groups $1 "\t›\n" } END { printf "%s", groups }' <<<"$all")"
+  lines="$(wc -l <<<"$shown")"
+  read -r high <&3 || high=720
+  exec 3<&-
+  fit=$(((high - 72) / 28))
   picked="$({
     printf '%s\n' "$shown"
     awk -F '\t' '$1 != "" { print $1 " › " $2 }' <<<"$all"
-  } | /usr/lib/solanum/pick menu --width 40 --tabs 37 --lines "$(wc -l <<<"$shown")")" || exit 0
+  } | /usr/lib/solanum/pick menu --width 40 --tabs 37 --lines $((lines < fit ? lines : fit)))" || exit 0
   case "$picked" in
     *$'\t›') group "${picked%$'\t›'}" ;;
     *" › "*) run "${picked%% › *}" "${picked#* › }" ;;
@@ -117,6 +121,7 @@ web() {
 case "${1:-}" in
   apps) apps ;;
   menu)
+    exec 3< <(swaymsg -t get_workspaces | jq '.[] | select(.focused) | .rect.height')
     all="$(rows)"
     menu
     ;;
