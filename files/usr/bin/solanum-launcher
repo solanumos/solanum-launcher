@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+holds='for condition; do
+  if [ -z "$condition" ] || (eval "$condition") >/dev/null 2>&1; then echo yes; else echo no; fi
+done'
+
 usage() {
   echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
   exit 1
@@ -16,7 +20,7 @@ apps() {
 }
 
 rows() {
-  local file line group label command condition
+  local file line group label command condition answer kept=() conditions=() at=0
   for file in /usr/share/solanum/menu.d/* "$HOME/.config/solanum/launcher/menu"; do
     [[ -f $file ]] || continue
     while IFS= read -r line || [[ -n $line ]]; do
@@ -29,10 +33,14 @@ rows() {
       condition=""
       [[ $line != *$'\t'* ]] || condition="${line#*$'\t'}"
       command -v "${command%% *}" >/dev/null || continue
-      [[ -z $condition ]] || sh -c "$condition" >/dev/null 2>&1 || continue
-      printf '%s\t%s\t%s\n' "$group" "$label" "$command"
+      kept+=("$group"$'\t'"$label"$'\t'"$command")
+      conditions+=("$condition")
     done <"$file"
   done
+  while read -r answer; do
+    [[ $answer == no ]] || printf '%s\n' "${kept[at]}"
+    at=$((at + 1))
+  done < <(sh -c "$holds" holds "${conditions[@]}")
 }
 
 run() {
