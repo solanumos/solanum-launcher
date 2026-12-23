@@ -19,6 +19,19 @@ usage() {
   exit 1
 }
 
+shown() {
+  local folder folders entry count=0
+  local -A first=()
+  IFS=: read -ra folders <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  for folder in "${folders[@]}"; do
+    for entry in "$folder"/applications/*.desktop; do
+      [[ -n ${first[${entry##*/}]:-} || ! -f $entry ]] || first[${entry##*/}]="$entry"
+    done
+  done
+  ((${#first[@]} == 0)) || count="$({ grep -LE '^(NoDisplay|Hidden)=true' -- "${first[@]}" || true; } | wc -l)"
+  echo $((count > 0 && count < 12 ? count : 12))
+}
+
 apps() {
   local shared="${XDG_DATA_DIRS:-}" gone entry key program kept=()
   for gone in /usr/share/solanum/launcher/gone/*; do
@@ -30,7 +43,7 @@ apps() {
     command -v -- "$program" >/dev/null || XDG_DATA_DIRS="$gone:$XDG_DATA_DIRS"
   done
   [[ ${XDG_DATA_DIRS:-} == "$shared" ]] || kept=(--launch-prefix "env XDG_DATA_DIRS=$shared")
-  exec /usr/lib/solanum/pick "" --apps --width 48 ${kept[@]+"${kept[@]}"}
+  exec /usr/lib/solanum/pick "" --apps --width 48 --lines "$(shown)" ${kept[@]+"${kept[@]}"}
 }
 
 rows() {
