@@ -1,7 +1,7 @@
 Package: solanum-launcher
 Architecture: all
 Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
-Depends: solanum-desktop (>= 0~20261223), fuzzel, qalc, fd-find, wl-clipboard
+Depends: solanum-desktop (>= 0~20261223144800), fuzzel, qalc, fd-find, wl-clipboard
 Recommends: solanum-settings
 Section: x11
 Priority: optional
