@@ -20,7 +20,17 @@ usage() {
 }
 
 apps() {
-  exec /usr/lib/solanum/pick "" --apps --width 48
+  local shared="${XDG_DATA_DIRS:-}" gone entry key program kept=()
+  for gone in /usr/share/solanum/launcher/gone/*; do
+    entry="/usr/share/solanum/data/applications/${gone##*/}.desktop"
+    [[ ":$shared:" == *:/usr/share/solanum/data:* && -r $entry ]] || continue
+    while IFS='=' read -r key program; do
+      [[ $key != TryExec ]] || break
+    done <"$entry"
+    command -v -- "$program" >/dev/null || XDG_DATA_DIRS="$gone:$XDG_DATA_DIRS"
+  done
+  [[ ${XDG_DATA_DIRS:-} == "$shared" ]] || kept=(--launch-prefix "env XDG_DATA_DIRS=$shared")
+  exec /usr/lib/solanum/pick "" --apps --width 48 ${kept[@]+"${kept[@]}"}
 }
 
 rows() {
