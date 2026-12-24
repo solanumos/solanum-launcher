@@ -116,7 +116,9 @@ sums() {
 files() {
   local picked
   picked="$(/usr/lib/solanum/pick files --width 62 < <(fdfind --base-directory "$HOME" --type f --type d))" || exit 0
-  exec xdg-open "$HOME/$picked"
+  if [[ ! -e $HOME/$picked ]] || ! xdg-open "$HOME/$picked"; then
+    notify-send -a Files -- "Couldn't open it" "$picked" || true
+  fi
 }
 
 symbols() {
