@@ -1,4 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=qt6ct
+Name=Qt6 Settings
+Comment=Qt6 Configuration Tool
+TryExec=qt6ct
+Exec=qt6ct
+Icon=preferences-desktop-theme
+Terminal=false
 NoDisplay=true
+Categories=Settings;DesktopSettings;Qt;
+Keywords=settings;desktop;qt;qtsettings;qt6;

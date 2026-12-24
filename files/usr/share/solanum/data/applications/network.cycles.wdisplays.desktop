@@ -1,4 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=network.cycles.wdisplays
+Name=Displays
+GenericName=Displays configuration
+Comment=wlroots displays configuration
+TryExec=wdisplays
+Exec=wdisplays
+Icon=network.cycles.wdisplays
 NoDisplay=true
+Categories=GTK;Settings;DesktopSettings;

@@ -1,4 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=qt5ct
+Name=Qt5 Settings
+Comment=Qt5 Configuration Tool
+TryExec=qt5ct
+Exec=qt5ct
+Icon=preferences-desktop-theme
+Terminal=false
 NoDisplay=true
+Categories=Settings;DesktopSettings;Qt;
+Keywords=settings;desktop;qt;qtsettings;qt5;

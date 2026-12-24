@@ -1,4 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=blueman-manager
+Name=Bluetooth Manager
+Comment=Blueman Bluetooth Manager
+TryExec=blueman-manager
+Exec=blueman-manager
+Icon=blueman
+Terminal=false
 NoDisplay=true
+Categories=GTK;GNOME;Settings;HardwareSettings;
+StartupNotify=true
