@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Network Connections
+Comment=Manage and change your network connection settings
+TryExec=nm-connection-editor
+Exec=nm-connection-editor
+Icon=preferences-system-network
+Terminal=false
+NoDisplay=true
+Categories=GNOME;GTK;Settings;X-GNOME-NetworkSettings;X-GNOME-Utilities;
+StartupNotify=true

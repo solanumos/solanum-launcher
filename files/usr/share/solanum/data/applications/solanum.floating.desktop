@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+TryExec=kitty
+Exec=kitty
+Icon=kitty
+NoDisplay=true

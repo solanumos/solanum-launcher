@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Python
+Comment=The Python interpreter
+TryExec=/usr/bin/python3.13
+Exec=/usr/bin/python3.13
+Icon=/usr/share/pixmaps/python3.13.xpm
+Terminal=true
+NoDisplay=true
+Categories=Development;
+StartupNotify=true
