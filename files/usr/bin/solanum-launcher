@@ -105,10 +105,15 @@ confirm() {
 }
 
 sums() {
-  local expression result
+  local expression result status=0
   expression="$(/usr/lib/solanum/pick sums --lines 0 </dev/null)" || exit 0
   [[ -n $expression ]] || exit 0
-  result="$(qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)"
+  result="$(timeout -k 2 10 qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)" || status=$?
+  if ((status == 124 || status == 137)); then
+    /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression takes too long to work out" >/dev/null || true
+    exit 0
+  fi
+  ((status == 0)) || exit "$status"
   /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression = $result" >/dev/null || exit 0
   wl-copy -- "$result"
 }
