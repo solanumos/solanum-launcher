@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Media player
-GenericName=Media player
+Name=Media Player
+GenericName=Media Player
 Comment=Play films and music
 TryExec=mpv
 Exec=mpv --player-operation-mode=pseudo-gui -- %U
