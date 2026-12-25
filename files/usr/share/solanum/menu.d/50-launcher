@@ -9,7 +9,7 @@
 	Symbols	solanum-launcher symbols
 	Search the web	solanum-launcher web
 System	Sleep	systemctl suspend
-System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer can't hibernate yet."
+System	Hibernate	systemctl hibernate || notify-send Hibernate "This computer couldn't hibernate. Sleep works instead."	busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate | grep -qE '"(yes|challenge)"'
 System	Log out	solanum-launcher confirm "Log out" swaymsg exit
 System	Restart	solanum-launcher confirm Restart systemctl reboot
 System	Restart in an hour	solanum-launcher later +60
