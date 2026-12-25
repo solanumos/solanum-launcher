@@ -71,6 +71,21 @@ rows() {
   done < <(sh -c "$holds" holds "${conditions[@]}")
 }
 
+asked() {
+  local hint="$1" rows picked
+  shift
+  rows="$(cat)"
+  while picked="$(/usr/lib/solanum/pick "$@" ${hint:+--placeholder "$hint"} <<<"$rows")"; do
+    [[ -n $picked ]] || return 1
+    if grep -qxF -- "$picked" <<<"$rows"; then
+      printf '%s\n' "$picked"
+      return 0
+    fi
+    hint="Nothing is called ${picked:0:30}"
+  done
+  return 1
+}
+
 run() {
   local command
   command="$(group="$1" label="$2" awk -F '\t' '$1 == ENVIRON["group"] && $2 == ENVIRON["label"] { print $3; exit }' <<<"$all")"
@@ -79,7 +94,7 @@ run() {
 
 group() {
   local picked
-  picked="$(group="$1" awk -F '\t' '$1 == ENVIRON["group"] { print $2 }' <<<"$all" | /usr/lib/solanum/pick "$1")" || exit 0
+  picked="$(group="$1" awk -F '\t' '$1 == ENVIRON["group"] { print $2 }' <<<"$all" | asked "" "$1")" || exit 0
   run "$1" "$picked"
 }
 
@@ -90,7 +105,7 @@ menu() {
   picked="$({
     printf '%s\n' "$shown"
     awk -F '\t' '$1 != "" { print $1 " › " $2 }' <<<"$all"
-  } | /usr/lib/solanum/pick "" --width 40 --lines "$lines")" || exit 0
+  } | asked "" "" --width 40 --lines "$lines")" || exit 0
   case "$picked" in
     *" ›") group "${picked% ›}" ;;
     *" › "*) run "${picked%% › *}" "${picked#* › }" ;;
@@ -134,8 +149,13 @@ sums() {
 }
 
 files() {
-  local picked
-  picked="$(/usr/lib/solanum/pick files --width 62 < <(fdfind --base-directory "$HOME" --type f --type d))" || exit 0
+  local list picked
+  list="$(fdfind --base-directory "$HOME" --type f --type d)" || true
+  if [[ -z $list ]]; then
+    /usr/lib/solanum/pick files --lines 0 --placeholder "There are no files yet" </dev/null >/dev/null || true
+    exit 0
+  fi
+  picked="$(asked "Part of a name" files --width 62 <<<"$list")" || exit 0
   if [[ ! -e $HOME/$picked ]] || ! xdg-open "$HOME/$picked"; then
     notify-send -a Files -- "Couldn't open it" "$picked" || true
   fi
@@ -143,7 +163,7 @@ files() {
 
 symbols() {
   local picked
-  picked="$(/usr/lib/solanum/pick symbols --width 40 <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
+  picked="$(asked "Enter copies it" symbols --width 40 <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
   wl-copy -- "${picked%% *}"
 }
 
