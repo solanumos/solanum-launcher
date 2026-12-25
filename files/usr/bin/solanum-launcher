@@ -43,7 +43,7 @@ apps() {
     command -v -- "$program" >/dev/null || XDG_DATA_DIRS="$gone:$XDG_DATA_DIRS"
   done
   [[ ${XDG_DATA_DIRS:-} == "$shared" ]] || kept=(--launch-prefix "env XDG_DATA_DIRS=$shared")
-  exec /usr/lib/solanum/pick "" --apps --width 48 --lines "$(shown)" ${kept[@]+"${kept[@]}"}
+  exec /usr/lib/solanum/pick "" --apps --width 48 --lines "$(shown)" --fields=filename,name,generic,keywords ${kept[@]+"${kept[@]}"}
 }
 
 rows() {
