@@ -122,11 +122,23 @@ others() {
   printf '%s\n' "${name:-$user}"
 }
 
+held() {
+  local holds
+  holds="$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited 2>/dev/null)" || return 1
+  [[ $holds == *shutdown* ]]
+}
+
 confirm() {
   [[ $# -ge 2 ]] || usage
   local question="$1?" other=""
   case "${*:2:2}" in
-    "systemctl reboot" | "systemctl poweroff") other="$(others)" ;;
+    "systemctl reboot" | "systemctl poweroff")
+      if held; then
+        notify-send -- "$1" "Something is being installed, updated or restored. $1 once it's done."
+        return
+      fi
+      other="$(others)"
+      ;;
   esac
   [[ -z $other ]] || question="$other is still logged in. $1?"
   [[ "$(printf 'Go back\n%s\n' "$1" | /usr/lib/solanum/pick "$question" --lines 2)" == "$1" ]] || exit 0
