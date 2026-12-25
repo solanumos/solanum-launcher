@@ -75,7 +75,7 @@ asked() {
   local hint="$1" rows picked
   shift
   rows="$(cat)"
-  while picked="$(/usr/lib/solanum/pick "$@" ${hint:+--placeholder "$hint"} <<<"$rows")"; do
+  while picked="$(/usr/lib/solanum/pick "$@" ${hint:+--placeholder " $hint"} <<<"$rows")"; do
     [[ -n $picked ]] || return 1
     if grep -qxF -- "$picked" <<<"$rows"; then
       printf '%s\n' "$picked"
@@ -181,7 +181,7 @@ reminder() {
 }
 
 asksum() {
-  /usr/lib/solanum/pick sums --lines 0 --placeholder "$1" </dev/null
+  /usr/lib/solanum/pick sums --lines 0 --placeholder " $1" </dev/null
 }
 
 sums() {
@@ -201,7 +201,7 @@ sums() {
     fi
     result="${output##*$'\n'}"
     row="$typed = $result"
-    typed="$(/usr/lib/solanum/pick sums --width 62 --lines 1 --placeholder "Enter copies $result" <<<"$row")" || exit 0
+    typed="$(/usr/lib/solanum/pick sums --width 62 --lines 1 --placeholder " Enter copies $result" <<<"$row")" || exit 0
     if [[ $typed == "$row" ]]; then
       wl-copy -- "$result"
       exit 0
@@ -213,7 +213,7 @@ files() {
   local list shown lines at picked
   list="$(fdfind --base-directory "$HOME" --type f --type d)" || true
   if [[ -z $list ]]; then
-    /usr/lib/solanum/pick files --lines 0 --placeholder "There are no files yet" </dev/null >/dev/null || true
+    /usr/lib/solanum/pick files --lines 0 --placeholder " There are no files yet" </dev/null >/dev/null || true
     exit 0
   fi
   shown="$(sed -E 's|^(.*)/([^/]+/?)$|\2  \1|' <<<"$list")"
@@ -234,7 +234,7 @@ symbols() {
 
 web() {
   local text address
-  text="$(/usr/lib/solanum/pick "search the web" --lines 0 --placeholder "What to look for" </dev/null)" || exit 0
+  text="$(/usr/lib/solanum/pick "search the web" --lines 0 --placeholder " What to look for" </dev/null)" || exit 0
   [[ -n $text ]] || exit 0
   address="$(head -n 1 "$(/usr/lib/solanum/config launcher web)")"
   exec xdg-open "${address//\%s/$(jq -rn --arg text "$text" '$text | @uri')}"
