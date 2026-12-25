@@ -16,5 +16,5 @@ System	Restart in an hour	solanum-launcher later +60
 System	Restart at 22:00	solanum-launcher later 22:00
 System	Restart at 03:00	solanum-launcher later 03:00
 System	Cancel the restart	/usr/sbin/shutdown -c && notify-send "Restart later" "The restart is cancelled."	test -e /run/systemd/shutdown/scheduled
-System	Restart into firmware setup	solanum-launcher confirm "Restart into firmware setup" systemctl reboot --firmware-setup	test -d /sys/firmware/efi
+System	Restart into the firmware's settings	solanum-launcher confirm "Restart into the firmware's settings" systemctl reboot --firmware-setup	test -d /sys/firmware/efi
 System	Shut down	solanum-launcher confirm "Shut down" systemctl poweroff
