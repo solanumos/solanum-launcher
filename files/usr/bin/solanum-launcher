@@ -15,7 +15,7 @@ for job in $jobs; do
 done'
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…|later WHEN" >&2
   exit 1
 }
 
@@ -119,6 +119,19 @@ confirm() {
   exec "${@:2}"
 }
 
+later() {
+  local said day=today
+  [[ $# -eq 1 ]] || usage
+  /usr/sbin/shutdown -r "$1"
+  if [[ $1 == +60 ]]; then
+    said="in an hour"
+  else
+    ((10#$(date +%H%M) < 10#${1/:/})) || day=tomorrow
+    said="$day at $1"
+  fi
+  notify-send "Restart later" "This computer restarts $said. To stop it, press Super+Escape and choose Cancel the restart." || true
+}
+
 asksum() {
   /usr/lib/solanum/pick sums --lines 0 --placeholder "$1" </dev/null
 }
@@ -198,5 +211,6 @@ case "${1:-}" in
   keys) exec solanum-keys ;;
   clipboard) exec solanum-clipboard pick ;;
   confirm) confirm "${@:2}" ;;
+  later) later "${@:2}" ;;
   *) usage ;;
 esac
