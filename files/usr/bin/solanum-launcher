@@ -104,18 +104,33 @@ confirm() {
   exec "${@:2}"
 }
 
+asksum() {
+  /usr/lib/solanum/pick sums --lines 0 --placeholder "$1" </dev/null
+}
+
 sums() {
-  local expression result status=0
-  expression="$(/usr/lib/solanum/pick sums --lines 0 </dev/null)" || exit 0
-  [[ -n $expression ]] || exit 0
-  result="$(timeout -k 2 10 qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)" || status=$?
-  if ((status == 124 || status == 137)); then
-    /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression takes too long to work out" >/dev/null || true
-    exit 0
-  fi
-  ((status == 0)) || exit "$status"
-  /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression = $result" >/dev/null || exit 0
-  wl-copy -- "$result"
+  local typed output result row status
+  typed="$(asksum "18 % of 240, or 5 miles to km")" || exit 0
+  while [[ -n $typed ]]; do
+    status=0
+    output="$(timeout -k 2 10 qalc -t -set "unicode off" -- "$typed" </dev/null 2>&1)" || status=$?
+    if ((status == 124 || status == 137)); then
+      /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$typed takes too long to work out" >/dev/null || true
+      exit 0
+    fi
+    ((status == 0)) || exit "$status"
+    if [[ $'\n'$output == *$'\n'"error: "* ]]; then
+      typed="$(asksum "That isn't a sum. Try 18 % of 240")" || exit 0
+      continue
+    fi
+    result="${output##*$'\n'}"
+    row="$typed = $result"
+    typed="$(/usr/lib/solanum/pick sums --width 62 --lines 1 --placeholder "Enter copies $result" <<<"$row")" || exit 0
+    if [[ $typed == "$row" ]]; then
+      wl-copy -- "$result"
+      exit 0
+    fi
+  done
 }
 
 files() {
@@ -134,7 +149,7 @@ symbols() {
 
 web() {
   local text address
-  text="$(/usr/lib/solanum/pick "search the web" --lines 0 </dev/null)" || exit 0
+  text="$(/usr/lib/solanum/pick "search the web" --lines 0 --placeholder "What to look for" </dev/null)" || exit 0
   [[ -n $text ]] || exit 0
   address="$(head -n 1 "$(/usr/lib/solanum/config launcher web)")"
   exec xdg-open "${address//\%s/$(jq -rn --arg text "$text" '$text | @uri')}"
