@@ -2,7 +2,7 @@
 	Windows	solanum-overview
 	Keys	solanum-keys
 	Settings	solanum-launcher settings	command -v solanum-settings
-	Window layouts	solanum-snap menu
+	Place the window	solanum-snap menu
 	Clipboard	solanum-clipboard pick
 	Sums	solanum-launcher sums
 	Files	solanum-launcher files
