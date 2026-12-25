@@ -149,13 +149,17 @@ sums() {
 }
 
 files() {
-  local list picked
+  local list shown lines at picked
   list="$(fdfind --base-directory "$HOME" --type f --type d)" || true
   if [[ -z $list ]]; then
     /usr/lib/solanum/pick files --lines 0 --placeholder "There are no files yet" </dev/null >/dev/null || true
     exit 0
   fi
-  picked="$(asked "Part of a name" files --width 62 <<<"$list")" || exit 0
+  shown="$(sed -E 's|^(.*)/([^/]+/?)$|\2  \1|' <<<"$list")"
+  lines="$(head -n 12 <<<"$shown" | wc -l)"
+  picked="$(asked "Part of a name" files --width 62 --lines "$lines" <<<"$shown")" || exit 0
+  at="$(grep -nxF -m 1 -- "$picked" <<<"$shown")"
+  picked="$(sed -n "${at%%:*}p" <<<"$list")"
   if [[ ! -e $HOME/$picked ]] || ! xdg-open "$HOME/$picked"; then
     notify-send -a Files -- "Couldn't open it" "$picked" || true
   fi
