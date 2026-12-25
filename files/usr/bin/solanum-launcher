@@ -185,7 +185,7 @@ asksum() {
 }
 
 sums() {
-  local typed output result row status
+  local typed output result said answer="" status
   typed="$(asksum "12 * 7.5, or 5 miles to km")" || exit 0
   while [[ -n $typed ]]; do
     status=0
@@ -195,31 +195,45 @@ sums() {
       exit 0
     fi
     if ((status != 0)) || [[ $'\n'$output == *$'\n'"error: "* ]]; then
+      answer=""
       typed="$(asksum "That isn't a sum. Try 12 * 7.5")" || exit 0
       continue
     fi
     result="${output##*$'\n'}"
-    row="$typed = $result"
-    typed="$(/usr/lib/solanum/pick sums --width 62 --lines 1 --placeholder " Enter copies $result" <<<"$row")" || exit 0
-    if [[ $typed == "$row" ]]; then
-      wl-copy -- "$result"
-      exit 0
-    fi
+    answer="$result"
+    said="$typed = $result"
+    ((${#said} <= 40)) || said="$result"
+    typed="$(asksum "$said. Enter copies it")" || exit 0
   done
+  [[ -z $answer ]] || wl-copy -- "$answer"
+}
+
+named() {
+  sed -E 's|^(.*)/([^/]+/?)$|\2  \1|'
 }
 
 files() {
-  local list shown lines at picked
-  list="$(fdfind --base-directory "$HOME" --type f --type d)" || true
-  if [[ -z $list ]]; then
+  local found first picked at
+  found="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/solanum-files.XXXXXX")"
+  trap "rm -f -- ${found@Q}" EXIT
+  exec 8< <(fdfind --base-directory "$HOME" --type f --type d)
+  if ! IFS= read -r first <&8; then
     /usr/lib/solanum/pick files --lines 0 --placeholder " There are no files yet" </dev/null >/dev/null || true
     exit 0
   fi
-  shown="$(sed -E 's|^(.*)/([^/]+/?)$|\2  \1|' <<<"$list")"
-  lines="$(head -n 12 <<<"$shown" | wc -l)"
-  picked="$(asked "Part of a name" files --width 62 --lines "$lines" <<<"$shown")" || exit 0
-  at="$(grep -nxF -m 1 -- "$picked" <<<"$shown")"
-  picked="$(sed -n "${at%%:*}p" <<<"$list")"
+  picked="$(/usr/lib/solanum/pick files --width 62 --lines 12 --placeholder " Part of a name" < <({
+    printf '%s\n' "$first"
+    cat <&8
+  } | tee "$found" | named))" || exit 0
+  exec 8<&-
+  [[ -n $picked ]] || exit 0
+  at="$(grep -nxF -- "$picked" < <(named <"$found"))" || at=""
+  if [[ -z $at ]]; then
+    fdfind --base-directory "$HOME" --type f --type d >"$found" || true
+    picked="$(asked "Nothing is called ${picked:0:30}" files --width 62 --lines 12 < <(named <"$found"))" || exit 0
+    at="$(grep -nxF -- "$picked" < <(named <"$found"))" || exit 0
+  fi
+  picked="$(sed -n "${at%%:*}p" "$found")"
   if [[ ! -e $HOME/$picked ]] || ! xdg-open "$HOME/$picked"; then
     notify-send -a Files -- "Couldn't open it" "$picked" || true
   fi
