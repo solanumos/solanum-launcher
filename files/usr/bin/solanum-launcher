@@ -130,6 +130,40 @@ later() {
     said="$day at $1"
   fi
   notify-send "Restart later" "This computer restarts $said. To stop it, press Super+Escape and choose Cancel the restart." || true
+  "$0" reminder </dev/null >/dev/null 2>&1 &
+}
+
+warn() {
+  local action
+  action="$(notify-send -u critical -h string:x-dunst-stack-tag:solanum-restart -A default=Cancel -- "Restart in $1" "Save your work. Click to cancel the restart.")" || return 0
+  [[ $action == default ]] || return 0
+  /usr/sbin/shutdown -c && notify-send "Restart later" "The restart is cancelled."
+}
+
+reminder() {
+  local folder="${XDG_RUNTIME_DIR:-/run/user/$UID}/solanum" usec at=0 left told=""
+  mkdir -p "$folder"
+  exec 9>"$folder/restart.lock"
+  flock -n 9 || exit 0
+  while :; do
+    usec="$(sed -n 's/^USEC=//p' /run/systemd/shutdown/scheduled 2>/dev/null)" || usec=""
+    [[ -z $usec ]] || at=$((usec / 1000000))
+    ((at > 0)) || exit 0
+    left=$((at - $(date +%s)))
+    if ((left < -120)); then
+      notify-send -u critical "Restart later" "The restart didn't happen. Restart when you're ready." || true
+      exit 0
+    fi
+    [[ -n $usec ]] || ((left <= 0)) || exit 0
+    if ((left > 0 && left <= 60)) && [[ $told != *" $at:1 "* ]]; then
+      told+=" $at:1  $at:10 "
+      warn "a minute" 9>&- &
+    elif ((left > 60 && left <= 600)) && [[ $told != *" $at:10 "* ]]; then
+      told+=" $at:10 "
+      warn "ten minutes" 9>&- &
+    fi
+    sleep 5 9>&-
+  done
 }
 
 asksum() {
@@ -212,5 +246,6 @@ case "${1:-}" in
   clipboard) exec solanum-clipboard pick ;;
   confirm) confirm "${@:2}" ;;
   later) later "${@:2}" ;;
+  reminder) reminder ;;
   *) usage ;;
 esac
