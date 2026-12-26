@@ -193,12 +193,12 @@ reminder() {
 }
 
 asksum() {
-  /usr/lib/solanum/pick sums --lines 0 "$1" " $2" </dev/null
+  /usr/lib/solanum/pick sums --lines 0 "$@" </dev/null
 }
 
 sums() {
   local typed output result said answer="" status
-  typed="$(asksum --placeholder "12 * 7.5, or 5 miles to km")" || exit 0
+  typed="$(asksum --placeholder " 12 * 7.5, or 5 miles to km")" || exit 0
   while [[ -n $typed ]]; do
     status=0
     output="$(timeout -k 2 10 qalc -t -set "unicode off" -- "$typed" </dev/null 2>&1)" || status=$?
@@ -208,14 +208,14 @@ sums() {
     fi
     if ((status != 0)) || [[ $'\n'$output == *$'\n'"error: "* ]]; then
       answer=""
-      typed="$(asksum --placeholder "That isn't a sum. Try 12 * 7.5")" || exit 0
+      typed="$(asksum --placeholder " That isn't a sum. Try 12 * 7.5")" || exit 0
       continue
     fi
     result="${output##*$'\n'}"
     answer="$result"
     said="$typed = $result"
     ((${#said} <= 40)) || said="$result"
-    typed="$(asksum --answer "$said. Enter copies it")" || exit 0
+    typed="$(asksum --answer "$said" --placeholder " Enter copies it")" || exit 0
   done
   [[ -z $answer ]] || wl-copy -- "$answer"
 }
