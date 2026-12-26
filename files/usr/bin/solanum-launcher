@@ -15,7 +15,7 @@ for job in $jobs; do
 done'
 
 usage() {
-  echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…" >&2
+  echo "usage: solanum-launcher apps|menu|system|settings|sums|files|symbols|web|windows|keys|clipboard|confirm LABEL COMMAND…|later WHEN" >&2
   exit 1
 }
 
@@ -43,7 +43,7 @@ apps() {
     command -v -- "$program" >/dev/null || XDG_DATA_DIRS="$gone:$XDG_DATA_DIRS"
   done
   [[ ${XDG_DATA_DIRS:-} == "$shared" ]] || kept=(--launch-prefix "env XDG_DATA_DIRS=$shared")
-  exec /usr/lib/solanum/pick "" --apps --width 48 --lines "$(shown)" ${kept[@]+"${kept[@]}"}
+  exec /usr/lib/solanum/pick "" --apps --width 48 --lines "$(shown)" --fields=filename,name,generic,keywords ${kept[@]+"${kept[@]}"}
 }
 
 rows() {
@@ -71,6 +71,21 @@ rows() {
   done < <(sh -c "$holds" holds "${conditions[@]}")
 }
 
+asked() {
+  local hint="$1" rows picked
+  shift
+  rows="$(cat)"
+  while picked="$(/usr/lib/solanum/pick "$@" ${hint:+--placeholder " $hint"} <<<"$rows")"; do
+    [[ -n $picked ]] || return 1
+    if grep -qxF -- "$picked" <<<"$rows"; then
+      printf '%s\n' "$picked"
+      return 0
+    fi
+    hint="Nothing is called ${picked:0:30}"
+  done
+  return 1
+}
+
 run() {
   local command
   command="$(group="$1" label="$2" awk -F '\t' '$1 == ENVIRON["group"] && $2 == ENVIRON["label"] { print $3; exit }' <<<"$all")"
@@ -79,7 +94,7 @@ run() {
 
 group() {
   local picked
-  picked="$(group="$1" awk -F '\t' '$1 == ENVIRON["group"] { print $2 }' <<<"$all" | /usr/lib/solanum/pick "$1")" || exit 0
+  picked="$(group="$1" awk -F '\t' '$1 == ENVIRON["group"] { print $2 }' <<<"$all" | asked "" "$1")" || exit 0
   run "$1" "$picked"
 }
 
@@ -90,7 +105,7 @@ menu() {
   picked="$({
     printf '%s\n' "$shown"
     awk -F '\t' '$1 != "" { print $1 " › " $2 }' <<<"$all"
-  } | /usr/lib/solanum/pick "" --width 40 --lines "$lines")" || exit 0
+  } | asked "" "" --width 40 --lines "$lines")" || exit 0
   case "$picked" in
     *" ›") group "${picked% ›}" ;;
     *" › "*) run "${picked%% › *}" "${picked#* › }" ;;
@@ -98,36 +113,154 @@ menu() {
   esac
 }
 
+others() {
+  local user name
+  user="$(loginctl list-sessions --json=short 2>/dev/null | jq -r --argjson me "$UID" 'first(.[] | select(.class == "user" and .uid != $me) | .user) // empty' 2>/dev/null)" || return 0
+  [[ -n $user ]] || return 0
+  name="$(getent passwd "$user" | cut -d : -f 5)" || name=""
+  name="${name%%,*}"
+  printf '%s\n' "${name:-$user}"
+}
+
+held() {
+  local holds
+  holds="$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited 2>/dev/null)" || return 1
+  [[ $holds == *shutdown* ]]
+}
+
 confirm() {
   [[ $# -ge 2 ]] || usage
-  [[ "$(printf 'Go back\n%s\n' "$1" | /usr/lib/solanum/pick "$1?" --lines 2)" == "$1" ]] || exit 0
+  local question="$1?" other=""
+  case "${*:2:2}" in
+    "systemctl reboot" | "systemctl poweroff")
+      if held; then
+        notify-send -- "$1" "Something is being installed, updated or restored. $1 once it's done."
+        return
+      fi
+      other="$(others)"
+      ;;
+  esac
+  [[ -z $other ]] || question="$other is still logged in. $1?"
+  [[ "$(printf 'Go back\n%s\n' "$1" | /usr/lib/solanum/pick "$question" --lines 2)" == "$1" ]] || exit 0
   exec "${@:2}"
 }
 
+later() {
+  local said day=today
+  [[ $# -eq 1 ]] || usage
+  /usr/sbin/shutdown -r "$1"
+  if [[ $1 == +60 ]]; then
+    said="in an hour"
+  else
+    ((10#$(date +%H%M) < 10#${1/:/})) || day=tomorrow
+    said="$day at $1"
+  fi
+  notify-send "Restart later" "This computer restarts $said. To stop it, press Super+Escape and choose Cancel the restart." || true
+  "$0" reminder </dev/null >/dev/null 2>&1 &
+}
+
+warn() {
+  local action
+  action="$(notify-send -u critical -h string:x-dunst-stack-tag:solanum-restart -A default=Cancel -- "Restart in $1" "Save your work. Click to cancel the restart.")" || return 0
+  [[ $action == default ]] || return 0
+  /usr/sbin/shutdown -c && notify-send "Restart later" "The restart is cancelled."
+}
+
+reminder() {
+  local folder="${XDG_RUNTIME_DIR:-/run/user/$UID}/solanum" usec at=0 left told=""
+  mkdir -p "$folder"
+  exec 9>"$folder/restart.lock"
+  flock -n 9 || exit 0
+  while :; do
+    usec="$(sed -n 's/^USEC=//p' /run/systemd/shutdown/scheduled 2>/dev/null)" || usec=""
+    [[ -z $usec ]] || at=$((usec / 1000000))
+    ((at > 0)) || exit 0
+    left=$((at - $(date +%s)))
+    if ((left < -120)); then
+      notify-send -u critical "Restart later" "The restart didn't happen. Restart when you're ready." || true
+      exit 0
+    fi
+    [[ -n $usec ]] || ((left <= 0)) || exit 0
+    if ((left > 0 && left <= 60)) && [[ $told != *" $at:1 "* ]]; then
+      told+=" $at:1  $at:10 "
+      warn "a minute" 9>&- &
+    elif ((left > 60 && left <= 600)) && [[ $told != *" $at:10 "* ]]; then
+      told+=" $at:10 "
+      warn "ten minutes" 9>&- &
+    fi
+    sleep 5 9>&-
+  done
+}
+
+asksum() {
+  /usr/lib/solanum/pick sums --lines 0 "$@" </dev/null
+}
+
 sums() {
-  local expression result
-  expression="$(/usr/lib/solanum/pick sums --lines 0 </dev/null)" || exit 0
-  [[ -n $expression ]] || exit 0
-  result="$(qalc -t -set "unicode off" -- "$expression" </dev/null 2>&1 | tail -n 1)"
-  /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$expression = $result" >/dev/null || exit 0
-  wl-copy -- "$result"
+  local typed output result said answer="" status
+  typed="$(asksum --placeholder " 12 * 7.5, or 5 miles to km")" || exit 0
+  while [[ -n $typed ]]; do
+    status=0
+    output="$(timeout -k 2 10 qalc -t -set "unicode off" -- "$typed" </dev/null 2>&1)" || status=$?
+    if ((status == 124 || status == 137)); then
+      /usr/lib/solanum/pick sums --width 62 --lines 1 <<<"$typed takes too long to work out" >/dev/null || true
+      exit 0
+    fi
+    if ((status != 0)) || [[ $'\n'$output == *$'\n'"error: "* ]]; then
+      answer=""
+      typed="$(asksum --placeholder " That isn't a sum. Try 12 * 7.5")" || exit 0
+      continue
+    fi
+    result="${output##*$'\n'}"
+    answer="$result"
+    said="$typed = $result"
+    ((${#said} <= 40)) || said="$result"
+    ((${#said} <= 40)) || said="${said:0:39}…"
+    typed="$(asksum --answer "$said" --placeholder " Enter copies it")" || exit 0
+  done
+  [[ -z $answer ]] || wl-copy -- "$answer"
+}
+
+named() {
+  sed -E 's|^(.*)/([^/]+/?)$|\2  \1|'
 }
 
 files() {
-  local picked
-  picked="$(/usr/lib/solanum/pick files --width 62 < <(fdfind --base-directory "$HOME" --type f --type d --max-results 50000))" || exit 0
-  exec xdg-open "$HOME/$picked"
+  local found first picked at
+  found="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/solanum-files.XXXXXX")"
+  trap "rm -f -- ${found@Q}" EXIT
+  exec 8< <(fdfind --base-directory "$HOME" --type f --type d)
+  if ! IFS= read -r first <&8; then
+    /usr/lib/solanum/pick files --lines 0 --placeholder " There are no files yet" </dev/null >/dev/null || true
+    exit 0
+  fi
+  picked="$(/usr/lib/solanum/pick files --width 62 --lines 12 --placeholder " Part of a name" < <({
+    printf '%s\n' "$first"
+    cat <&8
+  } | tee "$found" | named))" || exit 0
+  exec 8<&-
+  [[ -n $picked ]] || exit 0
+  at="$(grep -nxF -- "$picked" < <(named <"$found"))" || at=""
+  if [[ -z $at ]]; then
+    fdfind --base-directory "$HOME" --type f --type d >"$found" || true
+    picked="$(asked "Nothing is called ${picked:0:30}" files --width 62 --lines 12 < <(named <"$found"))" || exit 0
+    at="$(grep -nxF -- "$picked" < <(named <"$found"))" || exit 0
+  fi
+  picked="$(sed -n "${at%%:*}p" "$found")"
+  if [[ ! -e $HOME/$picked ]] || ! xdg-open "$HOME/$picked"; then
+    notify-send -a Files -- "Couldn't open it" "$picked" || true
+  fi
 }
 
 symbols() {
   local picked
-  picked="$(/usr/lib/solanum/pick symbols --width 40 <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
+  picked="$(asked "Enter copies it" symbols --width 40 <"$(/usr/lib/solanum/config launcher symbols)")" || exit 0
   wl-copy -- "${picked%% *}"
 }
 
 web() {
   local text address
-  text="$(/usr/lib/solanum/pick "search the web" --lines 0 </dev/null)" || exit 0
+  text="$(/usr/lib/solanum/pick "search the web" --lines 0 --placeholder " What to look for" </dev/null)" || exit 0
   [[ -n $text ]] || exit 0
   address="$(head -n 1 "$(/usr/lib/solanum/config launcher web)")"
   exec xdg-open "${address//\%s/$(jq -rn --arg text "$text" '$text | @uri')}"
@@ -152,5 +285,7 @@ case "${1:-}" in
   keys) exec solanum-keys ;;
   clipboard) exec solanum-clipboard pick ;;
   confirm) confirm "${@:2}" ;;
+  later) later "${@:2}" ;;
+  reminder) reminder ;;
   *) usage ;;
 esac
