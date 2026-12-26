@@ -5,7 +5,7 @@
 	Place the window	solanum-snap menu
 	Clipboard	solanum-clipboard pick
 	Sums	solanum-launcher sums
-	Find a file	solanum-launcher files
+	Find files	solanum-launcher files
 	Symbols	solanum-launcher symbols
 	Search the web	solanum-launcher web
 System	Sleep	systemctl suspend
