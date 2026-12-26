@@ -215,6 +215,7 @@ sums() {
     answer="$result"
     said="$typed = $result"
     ((${#said} <= 40)) || said="$result"
+    ((${#said} <= 40)) || said="${said:0:39}…"
     typed="$(asksum --answer "$said" --placeholder " Enter copies it")" || exit 0
   done
   [[ -z $answer ]] || wl-copy -- "$answer"
